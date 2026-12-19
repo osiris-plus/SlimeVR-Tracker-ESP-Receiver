@@ -1,20 +1,30 @@
-# SlimeVR HID ESPNow Dongle
+# SlimeVR ESP-NOW Receiver
 
 This is a project that implements an alternative communication method for
 SlimeVR trackers using the [ESPNow Protocol](https://www.espressif.com/en/solutions/low-power-solutions/esp-now) 
 available on ESP devices.
 
-## Building and Flashing
+## WeMos D1 Mini (ESP8266EX)
 
-To firmware currently only supports ESP32-S2 based dongles, however ESP32-S3
-might be added in the future. To get a board working, add the necessary JSON file 
-in the `boards/` directory and create a new directory and `pins_arduino.h` file
-under `variants/`. After that, adding a new `env` definition in the
-platformio.ini file should work.
+The default PlatformIO target is `d1_mini` (4 MB, COM5). Build with
+`pio run -e d1_mini` and flash with `pio run -e d1_mini -t upload`.
+The CH340 USB adapter provides a serial port, not USB HID. Keep `bridge.py`
+running while tracking. It forwards motion to the local SlimeVR Server over
+UDP on `127.0.0.1:6969`. No Wi-Fi router or additional button is needed.
 
-To flash the dongle, run the `pio run -t upload` command.
+1. Use [dongle-support tracker firmware](https://github.com/gorbit99/SlimeVR-Tracker-ESP/tree/dongle-support) with `USE_ESPNOW_COMMUNICATION` enabled (21-byte packets, channel 1). Regular Wi-Fi firmware does not pair.
+2. Start SlimeVR Server, close other serial monitors and run `uv run bridge.py --port COM5` from this directory. Alternatively install `pyserial` and run `python bridge.py --port COM5`.
+3. Press and release **RST** on the receiver twice about one second apart (within 2.5 seconds). The LED blinks for 60 seconds. Alternatively start the bridge with `--pair`.
+4. During that window, quickly reset each **tracker** three times. Approve new trackers in SlimeVR if prompted. Pairings survive a reboot.
 
-## Usage
+The receiver stores up to 16 MAC addresses. For manual control, stop the bridge
+and open a 921600 baud serial monitor. Send `?` for status, `p` to pair or `s`
+to stop pairing. Uppercase `X` clears **all** saved pairings only while pairing.
+
+## ESP32-S2 / ESP32-S3 (USB HID)
+
+Flash with `pio run -e slime_dongle_s2 -t upload` or
+`pio run -e supermini_esp32s3 -t upload`. These boards do not need the bridge.
 
 To use the dongle, it needs to be connected to a PC through USB. You also need
 your trackers to have [compatible firmware](https://github.com/gorbit99/SlimeVR-Tracker-ESP/tree/dongle-support)
